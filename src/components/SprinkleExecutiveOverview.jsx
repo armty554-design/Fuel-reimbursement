@@ -235,12 +235,13 @@ export default function SprinkleExecutiveOverview({
         officialComp = 863878.23;
         officialTanks = 1361662.00;
       } else if (activeDailyMonthKey === '11') {
-        officialKm = sumKm > 0 ? sumKm : 32691.22;
-        officialLitres = sumLitres > 0 ? sumLitres : 3600.08;
-        officialAvgPrice = 42.54;
-        officialAvgCompRate = 12.54;
-        officialComp = sumComp > 0 ? sumComp : 45144.97;
-        officialTanks = sumTanks > 0 ? sumTanks : 84523.00;
+        officialKm = sumKm > 0 ? sumKm : 537247.53;
+        officialLitres = sumLitres > 0 ? sumLitres : 62253.10;
+        const activeDays11 = rawDaily.filter(d => (d.km || 0) > 0 && (d.price || 0) > 0);
+        officialAvgPrice = activeDays11.length ? parseFloat((activeDays11.reduce((a, b) => a + (b.price || 0), 0) / activeDays11.length).toFixed(2)) : 40.74;
+        officialAvgCompRate = parseFloat(Math.max(0, officialAvgPrice - basePrice).toFixed(2));
+        officialComp = sumComp > 0 ? sumComp : 669290.51;
+        officialTanks = sumTanks > 0 ? sumTanks : 1361558.00;
       } else if (activeDailyMonthKey === '10') {
         officialKm = sumKm > 0 ? sumKm : 561513.33;
         officialLitres = sumLitres > 0 ? sumLitres : 64456.39;
@@ -344,12 +345,12 @@ export default function SprinkleExecutiveOverview({
     const d10CompRate = 12.84;
 
     const d11 = allDailyOfficial['11'] || [];
-    const d11Km = d11.reduce((s, r) => s + (r.km || 0), 0) || 323429.90;
-    const d11Litres = d11.reduce((s, r) => s + (r.litres || 0), 0) || 37472.12;
-    const d11Comp = d11.reduce((s, r) => s + (r.comp || 0), 0) || 430288.49;
-    const d11Tanks = d11.reduce((s, r) => s + (r.tanks || 0), 0) || 820771;
+    const d11Km = d11.reduce((s, r) => s + (r.km || 0), 0) || 537247.53;
+    const d11Litres = d11.reduce((s, r) => s + (r.litres || 0), 0) || 62253.10;
+    const d11Comp = d11.reduce((s, r) => s + (r.comp || 0), 0) || 669290.51;
+    const d11Tanks = d11.reduce((s, r) => s + (r.tanks || 0), 0) || 1361558;
     const d11Active = d11.filter(r => (r.km || 0) > 0 && (r.price || 0) > 0);
-    const d11Price = d11Active.length ? parseFloat((d11Active.reduce((a, b) => a + (b.price || 0), 0) / d11Active.length).toFixed(2)) : 41.51;
+    const d11Price = d11Active.length ? parseFloat((d11Active.reduce((a, b) => a + (b.price || 0), 0) / d11Active.length).toFixed(2)) : 40.74;
     const d11CompRate = parseFloat(Math.max(0, d11Price - basePrice).toFixed(2));
 
     const officialBaseline = {

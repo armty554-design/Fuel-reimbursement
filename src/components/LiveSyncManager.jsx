@@ -24,6 +24,7 @@ export default function LiveSyncManager({
   setAllDriverSummaries,
   allFuelPrices,
   setAllFuelPrices,
+  setAllMonthRecords,
   selectedMonthKey = '10',
   basePrice = 30.0
 }) {
@@ -51,57 +52,68 @@ export default function LiveSyncManager({
     if (!isSilent) setSyncStatus('syncing');
 
     try {
-      // Sync primary months (active month + 11 + 10 + 01)
+      // Sync primary months (active month + 11 + 10 + 01) in parallel
       const monthsToSync = Array.from(new Set([selectedMonthKey, '11', '10', '01'].filter(k => SHEET_CONFIG[k])));
+      const driverMonthsToSync = Array.from(new Set([selectedMonthKey, '11'].filter(k => SHEET_CONFIG[k])));
+
       let hasChanges = false;
       let changedMonths = [];
+      let compSuccessCount = 0;
 
-      for (const mKey of monthsToSync) {
-        try {
-          const compResult = await fetchLiveDailyComp(mKey, basePrice);
-          if (compResult && compResult.daily && compResult.daily.length > 0) {
-            const newSum = compResult.summary?.totalComp || compResult.daily.reduce((s, r) => s + r.comp, 0);
-            const prevSum = prevCompSums.current[mKey];
+      await Promise.all([
+        ...monthsToSync.map(async (mKey) => {
+          try {
+            const compResult = await fetchLiveDailyComp(mKey, basePrice);
+            if (compResult && compResult.daily && compResult.daily.length > 0) {
+              compSuccessCount++;
+              const newSum = compResult.summary?.totalComp || compResult.daily.reduce((s, r) => s + r.comp, 0);
+              const prevSum = prevCompSums.current[mKey];
 
-            if (prevSum !== undefined && Math.abs(prevSum - newSum) > 0.01) {
-              hasChanges = true;
-              changedMonths.push(SHEET_CONFIG[mKey]?.name || mKey);
-            }
-            prevCompSums.current[mKey] = newSum;
+              if (prevSum !== undefined && Math.abs(prevSum - newSum) > 0.01) {
+                hasChanges = true;
+                changedMonths.push(SHEET_CONFIG[mKey]?.name || mKey);
+              }
+              prevCompSums.current[mKey] = newSum;
 
-            // Update daily official state
-            setAllDailyOfficial(prev => ({
-              ...prev,
-              [mKey]: compResult.daily
-            }));
-
-            // Update fuel prices state
-            if (compResult.prices && Object.keys(compResult.prices).length > 0) {
-              setAllFuelPrices(prev => ({
+              setAllDailyOfficial(prev => ({
                 ...prev,
-                [mKey]: compResult.prices
+                [mKey]: compResult.daily
+              }));
+
+              if (compResult.prices && Object.keys(compResult.prices).length > 0) {
+                setAllFuelPrices(prev => ({
+                  ...prev,
+                  [mKey]: compResult.prices
+                }));
+              }
+            }
+          } catch (err) {
+            console.warn(`Live sync daily comp warning for month ${mKey}:`, err);
+          }
+        }),
+        ...driverMonthsToSync.map(async (dKey) => {
+          try {
+            const diffResult = await fetchLiveDriverDiff(dKey);
+            if (diffResult && diffResult.drivers && diffResult.drivers.length > 0) {
+              setAllDriverSummaries(prev => ({
+                ...prev,
+                [dKey]: diffResult.drivers
               }));
             }
+            if (setAllMonthRecords && diffResult && diffResult.records && Object.keys(diffResult.records).length > 0) {
+              setAllMonthRecords(prev => ({
+                ...prev,
+                [dKey]: diffResult.records
+              }));
+            }
+          } catch (diffErr) {
+            console.warn(`Live sync driver diff warning for month ${dKey}:`, diffErr);
           }
-        } catch (err) {
-          console.warn(`Live sync daily comp warning for month ${mKey}:`, err);
-        }
-      }
+        })
+      ]);
 
-      // Also sync drivers for active month and month 11
-      const driverMonthsToSync = Array.from(new Set([selectedMonthKey, '11'].filter(k => SHEET_CONFIG[k])));
-      for (const dKey of driverMonthsToSync) {
-        try {
-          const diffResult = await fetchLiveDriverDiff(dKey);
-          if (diffResult && diffResult.drivers && diffResult.drivers.length > 0) {
-            setAllDriverSummaries(prev => ({
-              ...prev,
-              [dKey]: diffResult.drivers
-            }));
-          }
-        } catch (diffErr) {
-          console.warn(`Live sync driver diff warning for month ${dKey}:`, diffErr);
-        }
+      if (compSuccessCount === 0) {
+        throw new Error('ไม่สามารถดึงข้อมูลจาก Google Sheets ได้');
       }
 
       setLastSyncTime(new Date());
@@ -125,7 +137,7 @@ export default function LiveSyncManager({
         setSyncStatus('idle');
       }, 2500);
     }
-  }, [isSyncing, selectedMonthKey, basePrice, setAllDailyOfficial, setAllDriverSummaries, setAllFuelPrices, showToast]);
+  }, [isSyncing, selectedMonthKey, basePrice, setAllDailyOfficial, setAllDriverSummaries, setAllFuelPrices, setAllMonthRecords, showToast]);
 
   // Initial sync on mount
   useEffect(() => {

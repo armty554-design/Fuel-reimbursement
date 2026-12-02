@@ -97,9 +97,10 @@ export async function fetchCsvFromGoogle(gid) {
   const timestamp = Date.now();
   const primaryUrl = `https://docs.google.com/spreadsheets/d/${SPREADSHEET_ID}/gviz/tq?tqx=out:csv&gid=${gid}&_t=${timestamp}`;
   try {
+    // Use Simple CORS GET request (no custom headers) to avoid OPTIONS preflight issues in browsers
     const res = await fetch(primaryUrl, {
       method: 'GET',
-      headers: { 'Cache-Control': 'no-cache, no-store, must-revalidate' }
+      cache: 'no-store'
     });
     if (res.ok) {
       const text = await res.text();
@@ -113,7 +114,7 @@ export async function fetchCsvFromGoogle(gid) {
   const fallbackUrl = `https://docs.google.com/spreadsheets/d/${SPREADSHEET_ID}/export?format=csv&gid=${gid}&_t=${timestamp}`;
   const resFallback = await fetch(fallbackUrl, {
     method: 'GET',
-    headers: { 'Cache-Control': 'no-cache, no-store, must-revalidate' }
+    cache: 'no-store'
   });
   if (!resFallback.ok) {
     throw new Error(`Google Sheets fetch failed: ${resFallback.status}`);
@@ -297,6 +298,9 @@ export async function fetchLiveDriverDiff(monthKey) {
   }
 
   const drivers = [];
+  const monthRecords = {};
+  const daysInMonth = (monthKey === '02') ? 28 : (['04', '06', '09', '11'].includes(monthKey) ? 30 : 31);
+
   for (let r = 1; r < rows.length; r++) {
     const row = rows[r];
     if (!row || !row[1] || isNaN(parseInt(row[1], 10))) continue;
@@ -306,6 +310,19 @@ export async function fetchLiveDriverDiff(monthKey) {
     const lastName = row[4] ? row[4].trim() : '';
     const diffType = row[9] ? row[9].trim() : '';
     if (diffType !== 'DIFF. + 10%') continue;
+
+    // Extract daily km records for filtered breakdown views
+    monthRecords[empId] = {};
+    for (let d = 1; d <= daysInMonth; d++) {
+      const colIdx = 9 + d;
+      const val = row[colIdx] ? row[colIdx].trim() : '';
+      monthRecords[empId][d] = {
+        crm: val,
+        history: val,
+        tripReport: '',
+        deliveryUnits: 0
+      };
+    }
 
     const diffTotalKm = cleanNum(row[41]);
     const diffWorkingDays = cleanNum(row[42]);
@@ -348,6 +365,7 @@ export async function fetchLiveDriverDiff(monthKey) {
   return {
     monthKey,
     drivers,
+    records: monthRecords,
     timestamp: Date.now()
   };
 }

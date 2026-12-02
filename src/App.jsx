@@ -53,9 +53,10 @@ export default function App() {
   // Dynamic fuel prices dictionary per month
   const [allFuelPrices, setAllFuelPrices] = useState(() => seedData.allFuelPrices || {});
 
-  // Real-time synced daily official data & driver summaries
+  // Real-time synced daily official data, driver summaries & daily records
   const [allDailyOfficial, setAllDailyOfficial] = useState(() => seedData.allDailyOfficial || {});
   const [allDriverSummaries, setAllDriverSummaries] = useState(() => seedData.allDriverSummaries || {});
+  const [allMonthRecords, setAllMonthRecords] = useState(() => seedData.allMonthRecords || {});
 
   const staffUsers = seedData.staffUsers || [];
   const monthList = seedData.monthList || [];
@@ -204,6 +205,7 @@ export default function App() {
           setAllDriverSummaries={setAllDriverSummaries}
           allFuelPrices={allFuelPrices}
           setAllFuelPrices={setAllFuelPrices}
+          setAllMonthRecords={setAllMonthRecords}
           selectedMonthKey={selectedMonthKey}
           basePrice={basePrice}
         />
@@ -233,7 +235,7 @@ export default function App() {
             selectedMonthKey={selectedMonthKey}
             setSelectedMonthKey={setSelectedMonthKey}
             monthList={monthList}
-            allMonthRecords={seedData.allMonthRecords}
+            allMonthRecords={allMonthRecords}
             allFuelPrices={allFuelPrices}
             setAllFuelPrices={setAllFuelPrices}
             allDailyOfficial={allDailyOfficial}
