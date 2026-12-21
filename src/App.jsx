@@ -47,8 +47,8 @@ export default function App() {
     }
   });
 
-  // Selected Month Key: default to '11' (พฤศจิกายน 2569) or current active
-  const [selectedMonthKey, setSelectedMonthKey] = useState('11');
+  // Selected Month Key: default to '12' (ธันวาคม 2569) or current active
+  const [selectedMonthKey, setSelectedMonthKey] = useState('12');
   
   // Dynamic fuel prices dictionary per month
   const [allFuelPrices, setAllFuelPrices] = useState(() => seedData.allFuelPrices || {});

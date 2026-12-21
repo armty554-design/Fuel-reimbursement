@@ -58,7 +58,8 @@ const monthDefs = [
   { key: '08', name: 'สิงหาคม 2569', shortName: 'ส.ค. 2569', year: 2026, monthIndex: 7, days: 31 },
   { key: '09', name: 'กันยายน 2569', shortName: 'ก.ย. 2569', year: 2026, monthIndex: 8, days: 30 },
   { key: '10', name: 'ตุลาคม 2569', shortName: 'ต.ค. 2569', year: 2026, monthIndex: 9, days: 31 },
-  { key: '11', name: 'พฤศจิกายน 2569', shortName: 'พ.ย. 2569', year: 2026, monthIndex: 10, days: 30 }
+  { key: '11', name: 'พฤศจิกายน 2569', shortName: 'พ.ย. 2569', year: 2026, monthIndex: 10, days: 30 },
+  { key: '12', name: 'ธันวาคม 2569', shortName: 'ธ.ค. 2569', year: 2026, monthIndex: 11, days: 31 }
 ];
 
 const allFuelPrices = {};
@@ -173,8 +174,8 @@ monthDefs.forEach(m => {
           perTank
         });
       }
-    } else if (mKey === '11') {
-      // Month 11 (November 2026 - 30 days)
+    } else if (mKey === '11' || mKey === '12') {
+      // Month 11 (Nov - 30 days) & Month 12 (Dec - 31 days)
       const dayCompMap = {};
       for (let r = 2; r < rows.length; r++) {
         const row = rows[r];
@@ -196,14 +197,15 @@ monthDefs.forEach(m => {
       }
 
       const thaiDays = ['อาทิตย์', 'จันทร์', 'อังคาร', 'พุธ', 'พฤหัส', 'ศุกร์', 'เสาร์'];
-      for (let d = 1; d <= 30; d++) {
-        const date = new Date(2026, 10, d);
+      const daysCount = m.days;
+      for (let d = 1; d <= daysCount; d++) {
+        const date = new Date(2026, m.monthIndex, d);
         const dayName = thaiDays[date.getDay()];
-        const dateStr = `${String(d).padStart(2, '0')}/11/2569`;
+        const dateStr = `${String(d).padStart(2, '0')}/${mKey}/2569`;
         const entry = dayCompMap[d];
 
-        const price = entry && entry.price > 0 ? entry.price : (d <= 4 ? 42.54 : 0);
-        const compRate = price > 30 ? parseFloat((price - 30).toFixed(2)) : 0;
+        const price = entry && entry.price > 0 ? entry.price : 0;
+        const compRate = (entry && entry.compRate > 0) ? entry.compRate : (price > 30 ? parseFloat((price - 30).toFixed(2)) : 0);
         const km = entry ? entry.km : 0;
         const litres = entry ? entry.litres : 0;
         const comp = entry ? entry.comp : 0;
@@ -265,10 +267,10 @@ monthDefs.forEach(m => {
   allDriverSummaries[mKey] = [];
   allMonthRecords[mKey] = {};
 
-  // For Month 11: also parse doc2_detail_11.csv for exact individual compensation & tanks
+  // For Month 11 & 12: also parse doc2_detail_XX.csv for exact individual compensation & tanks
   const detailFile = `doc2_detail_${mKey}.csv`;
   const driverDetailMap = {};
-  if (fs.existsSync(detailFile) && mKey === '11') {
+  if (fs.existsSync(detailFile) && (mKey === '11' || mKey === '12')) {
     const detailRows = parseCsv(fs.readFileSync(detailFile, 'utf8'));
     for (let r = 1; r < detailRows.length; r++) {
       const dRow = detailRows[r];
@@ -343,7 +345,7 @@ monthDefs.forEach(m => {
       const totalLitres = (detailInfo && detailInfo.totalLitres > 0) ? parseFloat(detailInfo.totalLitres.toFixed(2)) : diffTotalLitres;
       const totalCompensation = (detailInfo && detailInfo.totalCompensation > 0) 
         ? parseFloat(detailInfo.totalCompensation.toFixed(2)) 
-        : (mKey === '11' ? 0 : diffTotalComp);
+        : ((mKey === '11' || mKey === '12') ? 0 : diffTotalComp);
       const branchName = (detailInfo && detailInfo.branchName) || diffBranchName;
       const deliveryUnits = (detailInfo && detailInfo.deliveryUnits > 0) ? detailInfo.deliveryUnits : diffDeliveryUnits;
       const compPerTank = deliveryUnits > 0 ? totalCompensation / deliveryUnits : 0;

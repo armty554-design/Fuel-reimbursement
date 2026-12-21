@@ -486,7 +486,7 @@ export default function MonthlyExecutiveDashboard({
               แดชบอร์ดภาพรวมค่าชดเชยน้ำมันรายเดือน
             </h1>
             <p className="text-slate-300 text-xs sm:text-sm mt-1.5 max-w-2xl leading-relaxed">
-              วิเคราะห์แนวโน้มเงินชดเชยค่าน้ำมันเปรียบเทียบ 10 เดือน (มกราคม – ตุลาคม 2569) รวม 18 สาขา 
+              วิเคราะห์แนวโน้มเงินชดเชยค่าน้ำมันเปรียบเทียบ {monthList.length || 12} เดือน ({monthList[0]?.name?.replace(' 2569', '') || 'มกราคม'} – {monthList[monthList.length - 1]?.name || 'ธันวาคม 2569'}) รวม 18 สาขา 
               และเชื่อมโยงกับความผันผวนของราคาน้ำมันดีเซลรายวัน
             </p>
           </div>
@@ -497,7 +497,7 @@ export default function MonthlyExecutiveDashboard({
               className="flex items-center gap-2 px-5 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-2xl font-bold text-xs shadow-lg shadow-emerald-900/30 transition cursor-pointer"
             >
               <Download className="w-4 h-4" />
-              <span>ดาวน์โหลดรายงานรวม 10 เดือน (.xlsx)</span>
+              <span>ดาวน์โหลดรายงานรวม {monthList.length || 12} เดือน (.xlsx)</span>
             </button>
           </div>
         </div>
@@ -823,7 +823,7 @@ export default function MonthlyExecutiveDashboard({
             <div className="flex items-center gap-2">
               <Calendar className="w-4 h-4 text-blue-600" />
               <h3 className="font-bold text-slate-900 text-sm">
-                ตารางเปรียบเทียบค่าชดเชยน้ำมันรายเดือน (10 เดือน ประจำปี 2569 - {activeFilterInfo.name})
+                ตารางเปรียบเทียบค่าชดเชยน้ำมันรายเดือน ({monthList.length || 12} เดือน ประจำปี 2569 - {activeFilterInfo.name})
               </h3>
             </div>
             <p className="text-xs text-slate-400 mt-0.5">
@@ -939,7 +939,7 @@ export default function MonthlyExecutiveDashboard({
             </tbody>
             <tfoot className="bg-slate-100 font-extrabold text-slate-900 border-t-2 border-slate-300">
               <tr>
-                <td colSpan={4} className="py-4 px-4 text-center">รวมทั้งสิ้นสะสม 10 เดือน (YTD Total)</td>
+                <td colSpan={4} className="py-4 px-4 text-center">รวมทั้งสิ้นสะสม {monthList.length || 12} เดือน (YTD Total)</td>
                 <td className="py-4 px-4 text-right tabular-nums text-sm">
                   {ytdTotals.totalKm.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} กม.
                 </td>
@@ -962,7 +962,7 @@ export default function MonthlyExecutiveDashboard({
                   ฿{ytdTotals.avgCostPerTank.toFixed(2)}
                 </td>
                 <td colSpan={2} className="py-4 px-4 text-center text-xs text-slate-400">
-                  ครบ 10 เดือน
+                  ครบ {monthList.length || 12} เดือน
                 </td>
               </tr>
             </tfoot>
@@ -1001,7 +1001,7 @@ export default function MonthlyExecutiveDashboard({
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
-                สะสมทั้งปี (10 เดือน)
+                สะสมทั้งปี ({monthList.length || 12} เดือน)
               </button>
               
               <select

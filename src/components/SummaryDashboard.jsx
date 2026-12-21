@@ -27,7 +27,7 @@ import MultiSelectDropdown from './MultiSelectDropdown';
 export default function SummaryDashboard({
   branches = [],
   drivers = [],
-  selectedMonthKey = '11',
+  selectedMonthKey = '12',
   setSelectedMonthKey,
   monthList = [],
   allMonthRecords = {},
@@ -45,7 +45,7 @@ export default function SummaryDashboard({
   // Current month definition
   const currentMonth = monthList.find(m => m.key === selectedMonthKey) || 
     monthList[monthList.length - 1] || 
-    { key: '11', name: 'พฤศจิกายน 2569', shortName: 'พ.ย. 2569', days: 30, year: 2026, monthIndex: 10 };
+    { key: '12', name: 'ธันวาคม 2569', shortName: 'ธ.ค. 2569', days: 31, year: 2026, monthIndex: 11 };
   
   const daysInMonth = currentMonth.days;
   const monthName = currentMonth.name;
@@ -163,9 +163,11 @@ export default function SummaryDashboard({
   // Compute Daily Summary rows
   const dailySummary = useMemo(() => {
     return Array.from({ length: daysInMonth }, (_, i) => i + 1).map(day => {
-      const dieselPrice = fuelPrices[day] !== undefined ? fuelPrices[day] : 41.44;
-      const compRate = Math.max(0, dieselPrice - basePrice);
       const offDay = officialDailyMap[day];
+      const dieselPrice = fuelPrices[day] !== undefined ? fuelPrices[day] : (offDay ? offDay.price : 41.44);
+      const compRate = (offDay && offDay.compRate > 0 && dieselPrice === offDay.price)
+        ? offDay.compRate
+        : Math.max(0, dieselPrice - basePrice);
 
       // If user selected "all branches" and "all vehicles", no search term, and fuel price is unchanged, use official sheet totals
       const isOfficialUntouched = !isFiltered && searchTerm === '' && offDay;

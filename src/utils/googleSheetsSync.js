@@ -34,6 +34,13 @@ export const SHEET_CONFIG = {
     diffGid: '822357899',    // เลขไมล์ Diff 11
     tanksGid: '1330045554',  // ยอดส่ง 11
     detailGid: '861334704'   // รายละเอียดชดเชยน้ำมัน พ.ย.
+  },
+  '12': {
+    name: 'ธันวาคม 2569',
+    compGid: '1792864549',   // ค่าชดเชย 12
+    diffGid: '1195506991',   // เลขไมล์ Diff 12
+    tanksGid: '883599154',   // ยอดส่ง 12
+    detailGid: '1033889378'  // รายละเอียดชดเชยน้ำมัน ธ.ค.
   }
 };
 
@@ -93,33 +100,29 @@ export function getExportUrl(gid) {
 /**
  * Robust Google Sheets CSV fetcher with automatic gviz/tq and export fallback
  */
-export async function fetchCsvFromGoogle(gid) {
+export async function fetchCsvFromGoogle(gid, preferExport = false) {
   const timestamp = Date.now();
-  const primaryUrl = `https://docs.google.com/spreadsheets/d/${SPREADSHEET_ID}/gviz/tq?tqx=out:csv&gid=${gid}&_t=${timestamp}`;
-  try {
-    // Use Simple CORS GET request (no custom headers) to avoid OPTIONS preflight issues in browsers
-    const res = await fetch(primaryUrl, {
-      method: 'GET',
-      cache: 'no-store'
-    });
-    if (res.ok) {
-      const text = await res.text();
-      if (text && text.trim().length > 0) return text;
+  const gvizUrl = `https://docs.google.com/spreadsheets/d/${SPREADSHEET_ID}/gviz/tq?tqx=out:csv&gid=${gid}&_t=${timestamp}`;
+  const exportUrl = `https://docs.google.com/spreadsheets/d/${SPREADSHEET_ID}/export?format=csv&gid=${gid}&_t=${timestamp}`;
+  const urls = preferExport ? [exportUrl, gvizUrl] : [gvizUrl, exportUrl];
+
+  for (const url of urls) {
+    try {
+      // Use Simple CORS GET request (no custom headers) to avoid OPTIONS preflight issues in browsers
+      const res = await fetch(url, {
+        method: 'GET',
+        cache: 'no-store'
+      });
+      if (res.ok) {
+        const text = await res.text();
+        if (text && text.trim().length > 0) return text;
+      }
+    } catch (e) {
+      console.warn(`Google Sheets fetch warning for gid ${gid} (${url}):`, e);
     }
-  } catch (e) {
-    console.warn(`gviz/tq fetch warning for gid ${gid}, trying export:`, e);
   }
 
-  // Fallback to export endpoint
-  const fallbackUrl = `https://docs.google.com/spreadsheets/d/${SPREADSHEET_ID}/export?format=csv&gid=${gid}&_t=${timestamp}`;
-  const resFallback = await fetch(fallbackUrl, {
-    method: 'GET',
-    cache: 'no-store'
-  });
-  if (!resFallback.ok) {
-    throw new Error(`Google Sheets fetch failed: ${resFallback.status}`);
-  }
-  return await resFallback.text();
+  throw new Error(`Google Sheets fetch failed for gid ${gid}`);
 }
 
 /**
@@ -260,11 +263,11 @@ export async function fetchLiveDriverDiff(monthKey) {
   const csvText = await fetchCsvFromGoogle(cfg.diffGid);
   const rows = parseCsv(csvText);
 
-  // If detailGid is provided (e.g. Month 11), fetch detail sheet to get exact driver compensation & tanks
+  // If detailGid is provided (e.g. Month 11, 12), fetch full export CSV to avoid gviz/tq row truncation
   const driverDetailMap = {};
   if (cfg.detailGid) {
     try {
-      const detailText = await fetchCsvFromGoogle(cfg.detailGid);
+      const detailText = await fetchCsvFromGoogle(cfg.detailGid, true);
       const dRows = parseCsv(detailText);
       for (let r = 1; r < dRows.length; r++) {
           const dRow = dRows[r];
@@ -339,7 +342,7 @@ export async function fetchLiveDriverDiff(monthKey) {
     const totalLitres = (detail && detail.totalLitres > 0) ? parseFloat(detail.totalLitres.toFixed(2)) : diffTotalLitres;
     const totalCompensation = (detail && detail.totalCompensation > 0) 
       ? parseFloat(detail.totalCompensation.toFixed(2)) 
-      : (monthKey === '11' ? 0 : diffTotalComp);
+      : ((monthKey === '11' || monthKey === '12') ? 0 : diffTotalComp);
     const branchName = (detail && detail.branchName) || diffBranchName;
     const deliveryUnits = (detail && detail.deliveryUnits > 0) ? detail.deliveryUnits : diffDeliveryUnits;
     const compPerTank = deliveryUnits > 0 ? totalCompensation / deliveryUnits : 0;

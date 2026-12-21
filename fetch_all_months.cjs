@@ -45,6 +45,14 @@ const monthsToFetch = [
     diffGid: '822357899',
     tanksGid: '1330045554',
     detailGid: '861334704'
+  },
+  {
+    key: '12',
+    name: 'ธันวาคม 2569',
+    compGid: '1792864549',
+    diffGid: '1195506991',
+    tanksGid: '883599154',
+    detailGid: '1033889378'
   }
 ];
 

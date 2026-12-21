@@ -35,9 +35,9 @@ export default function SprinkleExecutiveOverview({
   // Mode toggle: 'monthly' (แบบรายเดือน รวมทุกเดือน) | 'daily' (แบบรายวัน เจาะจงรายเดือน)
   const [viewType, setViewType] = useState('monthly');
 
-  // Available 10 months: มกราคม – ตุลาคม 2569
+  // Available 12 months: มกราคม – ธันวาคม 2569
   const availableMonths = useMemo(() => {
-    if (monthList && monthList.length >= 10) return monthList;
+    if (monthList && monthList.length >= 12) return monthList;
     return [
       { key: '01', name: 'มกราคม 2569', shortName: 'ม.ค. 69', days: 31 },
       { key: '02', name: 'กุมภาพันธ์ 2569', shortName: 'ก.พ. 69', days: 28 },
@@ -49,11 +49,12 @@ export default function SprinkleExecutiveOverview({
       { key: '08', name: 'สิงหาคม 2569', shortName: 'ส.ค. 69', days: 31 },
       { key: '09', name: 'กันยายน 2569', shortName: 'ก.ย. 69', days: 30 },
       { key: '10', name: 'ตุลาคม 2569', shortName: 'ต.ค. 69', days: 31 },
-      { key: '11', name: 'พฤศจิกายน 2569', shortName: 'พ.ย. 69', days: 30 }
+      { key: '11', name: 'พฤศจิกายน 2569', shortName: 'พ.ย. 69', days: 30 },
+      { key: '12', name: 'ธันวาคม 2569', shortName: 'ธ.ค. 69', days: 31 }
     ];
   }, [monthList]);
 
-  const [activeDailyMonthKey, setActiveDailyMonthKey] = useState('11');
+  const [activeDailyMonthKey, setActiveDailyMonthKey] = useState('12');
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
 
@@ -234,6 +235,17 @@ export default function SprinkleExecutiveOverview({
         officialAvgCompRate = 14.13;
         officialComp = 863878.23;
         officialTanks = 1361662.00;
+      } else if (activeDailyMonthKey === '12') {
+        officialKm = sumKm > 0 ? sumKm : 345519.82;
+        officialLitres = sumLitres > 0 ? sumLitres : 39545.92;
+        const activeDays12 = rawDaily.filter(d => (d.km || 0) > 0 && (d.price || 0) > 0);
+        officialAvgPrice = activeDays12.length ? parseFloat((activeDays12.reduce((a, b) => a + (b.price || 0), 0) / activeDays12.length).toFixed(2)) : 36.93;
+        const activeRates12 = activeDays12.filter(d => (d.compRate || 0) > 0);
+        officialAvgCompRate = activeRates12.length
+          ? parseFloat((activeRates12.reduce((a, b) => a + (b.compRate || 0), 0) / activeRates12.length).toFixed(2))
+          : parseFloat(Math.max(0, officialAvgPrice - basePrice).toFixed(2));
+        officialComp = sumComp > 0 ? sumComp : 337704.84;
+        officialTanks = sumTanks > 0 ? sumTanks : 818036.00;
       } else if (activeDailyMonthKey === '11') {
         officialKm = sumKm > 0 ? sumKm : 537247.53;
         officialLitres = sumLitres > 0 ? sumLitres : 62253.10;
@@ -326,8 +338,8 @@ export default function SprinkleExecutiveOverview({
   // 2. DATA COMPUTATION FOR "แบบรายเดือน" (Monthly Aggregated View)
   // -------------------------------------------------------------
   const monthlyData = useMemo(() => {
-    // Official baseline for all 11 months (ม.ค. – พ.ย. 2569)
-    // Month 01, 10, 11 dynamically aggregate latest synced days from allDailyOfficial (Google Sheets)
+    // Official baseline for all 12 months (ม.ค. – ธ.ค. 2569)
+    // Month 01, 10, 11, 12 dynamically aggregate latest synced days from allDailyOfficial (Google Sheets)
     const d01 = allDailyOfficial['01'] || [];
     const d01Km = d01.reduce((s, r) => s + (r.km || 0), 0) || 530888.33;
     const d01Litres = d01.reduce((s, r) => s + (r.litres || 0), 0) || 61066.72;
@@ -352,6 +364,18 @@ export default function SprinkleExecutiveOverview({
     const d11Active = d11.filter(r => (r.km || 0) > 0 && (r.price || 0) > 0);
     const d11Price = d11Active.length ? parseFloat((d11Active.reduce((a, b) => a + (b.price || 0), 0) / d11Active.length).toFixed(2)) : 40.74;
     const d11CompRate = parseFloat(Math.max(0, d11Price - basePrice).toFixed(2));
+
+    const d12 = allDailyOfficial['12'] || [];
+    const d12Km = d12.reduce((s, r) => s + (r.km || 0), 0) || 345519.82;
+    const d12Litres = d12.reduce((s, r) => s + (r.litres || 0), 0) || 39545.92;
+    const d12Comp = d12.reduce((s, r) => s + (r.comp || 0), 0) || 337704.84;
+    const d12Tanks = d12.reduce((s, r) => s + (r.tanks || 0), 0) || 818036;
+    const d12Active = d12.filter(r => (r.km || 0) > 0 && (r.price || 0) > 0);
+    const d12Price = d12Active.length ? parseFloat((d12Active.reduce((a, b) => a + (b.price || 0), 0) / d12Active.length).toFixed(2)) : 36.93;
+    const d12Rates = d12Active.filter(r => (r.compRate || 0) > 0);
+    const d12CompRate = d12Rates.length
+      ? parseFloat((d12Rates.reduce((a, b) => a + (b.compRate || 0), 0) / d12Rates.length).toFixed(2))
+      : parseFloat(Math.max(0, d12Price - basePrice).toFixed(2));
 
     const officialBaseline = {
       '01': { 
@@ -387,7 +411,16 @@ export default function SprinkleExecutiveOverview({
         compRate: d11CompRate, 
         comp: parseFloat(d11Comp.toFixed(2)), 
         tanks: d11Tanks, 
-        perTank: d11Tanks > 0 ? parseFloat((d11Comp / d11Tanks).toFixed(2)) : 0.53 
+        perTank: d11Tanks > 0 ? parseFloat((d11Comp / d11Tanks).toFixed(2)) : 0.49 
+      },
+      '12': { 
+        km: parseFloat(d12Km.toFixed(2)), 
+        litres: parseFloat(d12Litres.toFixed(2)), 
+        price: d12Price, 
+        compRate: d12CompRate, 
+        comp: parseFloat(d12Comp.toFixed(2)), 
+        tanks: d12Tanks, 
+        perTank: d12Tanks > 0 ? parseFloat((d12Comp / d12Tanks).toFixed(2)) : 0.41 
       }
     };
 
@@ -416,8 +449,8 @@ export default function SprinkleExecutiveOverview({
       const activeDays = rawDaily.filter(d => (d.km > 0 || d.litres > 0 || d.comp > 0 || d.tanks > 0));
       const latestRecordedDay = activeDays.length > 0 ? Math.max(...activeDays.map(d => d.day)) : null;
 
-      // For ongoing month (e.g. Month 11) where data is still being recorded, show up to latest recorded date
-      const isOngoingMonth = mKey === '11';
+      // For ongoing months (Month 11 & 12) where data is still being recorded, show up to latest recorded date
+      const isOngoingMonth = mKey === '11' || mKey === '12';
       const effectiveEndDay = (isOngoingMonth && latestRecordedDay) ? latestRecordedDay : m.days;
       const effectiveEndDayStr = String(effectiveEndDay).padStart(2, '0');
       const effectiveMonthEndIso = toIsoDate(mKey, effectiveEndDay);
@@ -773,7 +806,7 @@ export default function SprinkleExecutiveOverview({
                   ? `ข้อมูลสะสมช่วงวันที่ ${effectiveStart ? formatIsoToThai(effectiveStart) : '01/01/2569'} – ${effectiveEnd ? formatIsoToThai(effectiveEnd) : '31/12/2569'}${viewType === 'daily' ? ` (รวม ${dailyData.rows.length} วัน)` : ` (รวม ${monthlyData.rows.length} เดือน)`}`
                   : viewType === 'monthly'
                     ? `ข้อมูลสะสมภาพรวมรายเดือน ประจำปี 2569 (รวม ${monthlyData.rows.length} เดือน)`
-                    : `ข้อมูลสะสม ณ วันที่ 1 - ${(activeDailyMonthKey === '11' && currentDailyLatestDay) ? currentDailyLatestDay : currentDailyMonth.days} ${currentDailyMonth.name}`}
+                    : `ข้อมูลสะสม ณ วันที่ 1 - ${((activeDailyMonthKey === '11' || activeDailyMonthKey === '12') && currentDailyLatestDay) ? currentDailyLatestDay : currentDailyMonth.days} ${currentDailyMonth.name}`}
               </span>
             </div>
           </div>

@@ -25,7 +25,7 @@ export default function LiveSyncManager({
   allFuelPrices,
   setAllFuelPrices,
   setAllMonthRecords,
-  selectedMonthKey = '10',
+  selectedMonthKey = '12',
   basePrice = 30.0
 }) {
   const [isSyncing, setIsSyncing] = useState(false);
@@ -52,9 +52,9 @@ export default function LiveSyncManager({
     if (!isSilent) setSyncStatus('syncing');
 
     try {
-      // Sync primary months (active month + 11 + 10 + 01) in parallel
-      const monthsToSync = Array.from(new Set([selectedMonthKey, '11', '10', '01'].filter(k => SHEET_CONFIG[k])));
-      const driverMonthsToSync = Array.from(new Set([selectedMonthKey, '11'].filter(k => SHEET_CONFIG[k])));
+      // Sync primary months (active month + 12 + 11 + 10 + 01) in parallel
+      const monthsToSync = Array.from(new Set([selectedMonthKey, '12', '11', '10', '01'].filter(k => SHEET_CONFIG[k])));
+      const driverMonthsToSync = Array.from(new Set([selectedMonthKey, '12', '11'].filter(k => SHEET_CONFIG[k])));
 
       let hasChanges = false;
       let changedMonths = [];
