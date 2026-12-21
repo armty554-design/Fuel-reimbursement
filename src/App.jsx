@@ -127,7 +127,7 @@ export default function App() {
                 </div>
                 <div className="text-xs text-slate-500 font-medium flex items-center gap-2">
                   <Calendar className="w-3.5 h-3.5 text-slate-400" />
-                  <span>11 เดือน (ม.ค. – พ.ย. 2569) • 18 สาขา</span>
+                  <span>{monthList.length || 12} เดือน (ม.ค. – {monthList[monthList.length - 1]?.shortName || 'ธ.ค. 2569'}) • {branches.length || 18} สาขา</span>
                 </div>
               </div>
             </div>
